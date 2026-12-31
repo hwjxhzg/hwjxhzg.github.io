@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#f8d9b5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>小猫桌面</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 78% 12%, rgba(255, 224, 154, .58), transparent 24%),
+        linear-gradient(180deg, #f8d9b5 0%, #efc39d 48%, #c98d68 49%, #b97955 100%);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #desktop {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .room {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .window {
+      position: absolute;
+      top: calc(76px + var(--safe-top));
+      right: 24px;
+      width: 118px;
+      height: 142px;
+      border: 8px solid #fff3df;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #9fd7f0 0%, #ffe3b5 100%);
+      box-shadow: 0 16px 30px rgba(112, 68, 40, .18);
+      overflow: hidden;
+    }
+
+    .window::before,
+    .window::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 248, 232, .92);
+      z-index: 2;
+    }
+
+    .window::before { left: 50%; top: 0; width: 7px; height: 100%; transform: translateX(-50%); }
+    .window::after { top: 50%; left: 0; width: 100%; height: 7px; transform: translateY(-50%); }
+
+    .sun {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      right: 18px;
+      top: 18px;
+      border-radius: 50%;
+      background: #ffd46e;
+      box-shadow: 0 0 28px rgba(255, 202, 92, .8);
+    }
+
+    .plant {
+      position: absolute;
+      left: 20px;
+      bottom: 24%;
+      width: 74px;
+      height: 96px;
+    }
+
+    .plant .pot {
+      position: absolute;
+      bottom: 0;
+      left: 18px;
+      width: 38px;
+      height: 34px;
+      border-radius: 8px 8px 15px 15px;
+      background: #d98363;
+      box-shadow: inset 0 -8px 0 rgba(120, 58, 42, .12);
+    }
+
+    .plant .leaf {
+      position: absolute;
+      bottom: 28px;
+      width: 24px;
+      height: 48px;
+      border-radius: 100% 0 100% 0;
+      background: #79a86c;
+      transform-origin: bottom center;
+    }
+
+    .plant .leaf:nth-child(1) { left: 22px; transform: rotate(-28deg); }
+    .plant .leaf:nth-child(2) { left: 39px; transform: rotate(24deg); }
+    .plant .leaf:nth-child(3) { left: 31px; height: 58px; transform: rotate(2deg); }
+
+    .rug {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      width: min(420px, 78vw);
+      height: 92px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #f6c8b4 0 55%, #e9a895 56% 70%, rgba(255,255,255,.35) 72%);
+      box-shadow: 0 12px 24px rgba(105, 61, 42, .12);
+    }
+
+    .shelf {
+      position: absolute;
+      left: 24px;
+      top: calc(92px + var(--safe-top));
+      width: 132px;
+      height: 12px;
+      border-radius: 8px;
+      background: #a96f4d;
+      box-shadow: 0 8px 12px rgba(91, 52, 34, .16);
+    }
+
+    .shelf::before,
+    .shelf::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      width: 8px;
+      height: 28px;
+      background: #8f5c40;
+    }
+
+    .shelf::before { left: 16px; }
+    .shelf::after { right: 16px; }
+
+    .topbar {
+      position: absolute;
+      z-index: 20;
+      top: calc(14px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .title {
+      color: #6d4430;
+      font-size: 15px;
+      font-weight: 800;
+      text-shadow: 0 1px 0 rgba(255,255,255,.55);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #70472f;
+      background: rgba(255, 248, 235, .9);
+      box-shadow: 0 8px 24px rgba(105, 61, 35, .16);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active { transform: scale(.96); }
+
+    .icon {
+      position: absolute;
+      width: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: left .65s cubic-bezier(.2,.8,.2,1), top .65s cubic-bezier(.2,.8,.2,1);
+      will-change: left, top;
+      z-index: 5;
+      cursor: grab;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .icon.dragging {
+      transition: none !important;
+      z-index: 9999 !important;
+      cursor: grabbing;
+      transform: scale(1.12);
+      filter: drop-shadow(0 16px 20px rgba(35, 28, 82, .35));
+    }
+
+    .icon.dragging .tile {
+      background: #fff7d6;
+      box-shadow: 0 0 0 4px rgba(255, 221, 102, .75), 0 16px 28px rgba(35, 28, 82, .3);
+    }
+
+    .icon .tile {
+      width: 54px;
+      height: 54px;
+      border-radius: 17px;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      box-shadow: 0 10px 22px rgba(104, 62, 38, .2);
+      background: rgba(255, 250, 240, .92);
+      border: 1px solid rgba(255,255,255,.82);
+    }
+
+    .icon .label {
+      max-width: 76px;
+      color: #6f4935;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+      text-shadow: 0 1px 0 rgba(255,255,255,.7);
+      white-space: nowrap;
+    }
+
+    .icon.bump .tile {
+      animation: bump .42s ease;
+    }
+
+    @keyframes bump {
+      0%   { transform: scale(1) rotate(0); }
+      35%  { transform: scale(1.16) rotate(-8deg); }
+      70%  { transform: scale(.96) rotate(5deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    #cat {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 88px;
+      height: 72px;
+      z-index: 10;
+      pointer-events: none;
+      will-change: transform;
+      transform-origin: center;
+      filter: drop-shadow(0 9px 8px rgba(91, 54, 34, .24));
+    }
+
+    #cat .body {
+      position: absolute;
+      left: 13px;
+      top: 22px;
+      width: 55px;
+      height: 35px;
+      border-radius: 52% 48% 46% 46%;
+      background: linear-gradient(180deg, #fff4df 0%, #f5d4ad 100%);
+      box-shadow: inset 0 -5px 0 rgba(214, 151, 92, .16);
+    }
+
+    #cat .patch {
+      position: absolute;
+      left: 21px;
+      top: 23px;
+      width: 22px;
+      height: 18px;
+      border-radius: 50% 45% 55% 40%;
+      background: #f2b273;
+      opacity: .82;
+    }
+
+    #cat .head {
+      position: absolute;
+      left: 47px;
+      top: 9px;
+      width: 35px;
+      height: 34px;
+      border-radius: 48% 52% 50% 50%;
+      background: linear-gradient(180deg, #fff7e8, #f8d9b5);
+      z-index: 2;
+      box-shadow: inset 0 -3px 0 rgba(214, 151, 92, .12);
+    }
+
+    #cat .ear {
+      position: absolute;
+      top: -8px;
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 15px solid #f8d9b5;
+    }
+
+    #cat .ear::after {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: 4px;
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 8px solid #f3a8a8;
+    }
+
+    #cat .ear.left { left: 4px; transform: rotate(-18deg); }
+    #cat .ear.right { right: 3px; transform: rotate(18deg); }
+
+    #cat .eye {
+      position: absolute;
+      top: 14px;
+      width: 5px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4b3328;
+    }
+
+    #cat .eye::after {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: 1px;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    #cat .eye.left { left: 9px; }
+    #cat .eye.right { right: 9px; }
+
+    #cat .blush {
+      position: absolute;
+      top: 22px;
+      width: 7px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(244, 143, 143, .48);
+    }
+
+    #cat .blush.left { left: 5px; }
+    #cat .blush.right { right: 5px; }
+
+    #cat .nose {
+      position: absolute;
+      left: 15px;
+      top: 21px;
+      width: 5px;
+      height: 4px;
+      border-radius: 50% 50% 60% 60%;
+      background: #e98991;
+    }
+
+    #cat .mouth {
+      position: absolute;
+      left: 14px;
+      top: 25px;
+      width: 8px;
+      height: 5px;
+      border-bottom: 1.5px solid #8a5d4c;
+      border-radius: 0 0 8px 8px;
+    }
+
+    #cat .whisker {
+      position: absolute;
+      top: 23px;
+      width: 10px;
+      height: 1px;
+      background: rgba(111, 73, 53, .55);
+    }
+
+    #cat .whisker.l1 { left: -6px; transform: rotate(10deg); }
+    #cat .whisker.l2 { left: -6px; top: 27px; transform: rotate(-8deg); }
+    #cat .whisker.r1 { right: -6px; transform: rotate(-10deg); }
+    #cat .whisker.r2 { right: -6px; top: 27px; transform: rotate(8deg); }
+
+    #cat .tail {
+      position: absolute;
+      left: 0;
+      top: 25px;
+      width: 29px;
+      height: 15px;
+      border-top: 10px solid #f4c994;
+      border-radius: 50%;
+      transform-origin: right center;
+      animation: tail 1.1s ease-in-out infinite alternate;
+    }
+
+    #cat .tail::after {
+      content: "";
+      position: absolute;
+      left: -2px;
+      top: -9px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #f2b273;
+    }
+
+    #cat .leg {
+      position: absolute;
+      top: 51px;
+      width: 10px;
+      height: 16px;
+      border-radius: 9px;
+      background: #f1c695;
+    }
+
+    #cat .leg::after {
+      content: "";
+      position: absolute;
+      left: 1px;
+      bottom: 1px;
+      width: 8px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffe8cc;
+    }
+
+    #cat .leg.a { left: 23px; }
+    #cat .leg.b { left: 47px; }
+
+    #cat.walking .leg.a { animation: stepA .32s linear infinite; }
+    #cat.walking .leg.b { animation: stepB .32s linear infinite; }
+
+    @keyframes tail {
+      from { transform: rotate(-10deg); }
+      to   { transform: rotate(18deg); }
+    }
+
+    @keyframes stepA {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+
+    @keyframes stepB {
+      0%, 100% { transform: translateY(-5px); }
+      50%      { transform: translateY(0); }
+    }
+
+    .hint {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: calc(18px + var(--safe-bottom));
+      transform: translateX(-50%);
+      max-width: calc(100vw - 32px);
+      padding: 9px 14px;
+      border-radius: 999px;
+      color: #70472f;
+      background: rgba(255, 248, 235, .78);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: center;
+      white-space: normal;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <main id="desktop" aria-label="小猫桌面">
+    <div class="room" aria-hidden="true">
+      <div class="window"><span class="sun"></span></div>
+      <div class="shelf"></div>
+      <div class="plant">
+        <span class="leaf"></span>
+        <span class="leaf"></span>
+        <span class="leaf"></span>
+        <span class="pot"></span>
+      </div>
+      <div class="rug"></div>
+    </div>
+
+    <div class="topbar">
+      <div class="title">小猫的桌面</div>
+      <div class="controls">
+        <button id="pauseBtn" type="button">暂停</button>
+        <button id="resetBtn" type="button">重置</button>
+      </div>
+    </div>
+
+    <div id="cat" class="walking">
+      <div class="tail"></div>
+      <div class="body"></div>
+      <div class="patch"></div>
+      <div class="head">
+        <span class="ear left"></span>
+        <span class="ear right"></span>
+        <span class="eye left"></span>
+        <span class="eye right"></span>
+        <span class="blush left"></span>
+        <span class="blush right"></span>
+        <span class="nose"></span>
+        <span class="mouth"></span>
+        <span class="whisker l1"></span>
+        <span class="whisker l2"></span>
+        <span class="whisker r1"></span>
+        <span class="whisker r2"></span>
+      </div>
+      <span class="leg a"></span>
+      <span class="leg b"></span>
+    </div>
+
+    <div class="hint">拖动用品摆位置 · 移动手指或鼠标，小猫会追着你跑</div>
+  </main>
+
+  <script>
+    (() => {
+      const desktop   = document.getElementById('desktop');
+      const catEl     = document.getElementById('cat');
+      const pauseBtn  = document.getElementById('pauseBtn');
+      const resetBtn  = document.getElementById('resetBtn');
+
+      const apps = [
+        { emoji: '🛏️', name: '猫窝' },
+        { emoji: '🥣', name: '猫粮' },
+        { emoji: '🧶', name: '毛线球' },
+        { emoji: '🪀', name: '逗猫棒' },
+        { emoji: '🧴', name: '沐浴露' },
+        { emoji: '📦', name: '猫抓板' },
+        { emoji: '🧸', name: '小玩偶' },
+        { emoji: '💧', name: '饮水机' }
+      ];
+
+      const CAT_W = 88, CAT_H = 72, ICON_W = 68, ICON_H = 82;
+      const TOP_SAFE = 86, BOTTOM_SAFE = 78;
+
+      /* ---- 追逐参数 ---- */
+      const CHASE_SPEED    = 2.2;   // 追逐速度（比漫游 1.25 快）
+      const ARRIVE_DIST    = 52;    // 追到离指针多近就停下
+      const POINTER_TIMEOUT = 2600; // 指针静止多久后放弃追逐
+
+      let icons = [];
+      const cat = { x: 0, y: 0, vx: 1, vy: 0, facing: 1, speed: 1.25, moving: false };
+      const pointer = { x: -9999, y: -9999, active: false, lastSeen: 0 };
+
+      let running = true;
+      let lastTime = 0;
+      let nextTurn = 0;
+      let lastBump = 0;
+      let draggingIcon = null;
+      let dragOffsetX = 0, dragOffsetY = 0;
+
+      const rand  = (min, max) => Math.random() * (max - min) + min;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      const bounds = () => ({
+        left: 12,
+        right: window.innerWidth - CAT_W - 12,
+        top: TOP_SAFE,
+        bottom: window.innerHeight - CAT_H - BOTTOM_SAFE
+      });
+
+      const iconBounds = () => ({
+        left: 10,
+        right: window.innerWidth - ICON_W - 10,
+        top: TOP_SAFE,
+        bottom: window.innerHeight - ICON_H - BOTTOM_SAFE
+      });
+
+      const overlaps = (a, b, pad = 0) => !(
+        a.x + a.w + pad < b.x || b.x + b.w + pad < a.x ||
+        a.y + a.h + pad < b.y || b.y + b.h + pad < a.y
+      );
+
+      /* ---------------- 指针追踪 ---------------- */
+      function recordPointer(clientX, clientY) {
+        pointer.x = clientX;
+        pointer.y = clientY;
+        pointer.lastSeen = performance.now();
+        pointer.active = true;
+      }
+
+      window.addEventListener('pointermove', e => {
+        recordPointer(e.clientX, e.clientY);
+      }, { passive: true });
+
+      window.addEventListener('pointerdown', e => {
+        recordPointer(e.clientX, e.clientY);
+      }, { passive: true });
+
+      window.addEventListener('pointerup', () => {
+        // 松手后猫还会追到手指最后的位置，然后超时自然放弃
+        pointer.lastSeen = performance.now();
+      }, { passive: true });
+
+      /* ---------------- 图标 ---------------- */
+      function createIcons() {
+        desktop.querySelectorAll('.icon').forEach(el => el.remove());
+        icons = [];
+
+        const cols = Math.max(3, Math.floor(window.innerWidth / 82));
+        const rows = Math.max(3, Math.floor((window.innerHeight - TOP_SAFE - BOTTOM_SAFE) / 104));
+        const cellW = (window.innerWidth - 20) / cols;
+        const cellH = (window.innerHeight - TOP_SAFE - BOTTOM_SAFE) / rows;
+        const b = iconBounds();
+
+        apps.forEach((app, index) => {
+          const col = index % cols;
+          const row = Math.floor(index / cols);
+          const x = clamp(10 + col * cellW + (cellW - ICON_W) / 2, b.left, b.right);
+          const y = clamp(TOP_SAFE + row * cellH + 8, b.top, b.bottom);
+
+          const el = document.createElement('div');
+          el.className = 'icon';
+          el.innerHTML = `<div class="tile">${app.emoji}</div><div class="label">${app.name}</div>`;
+          el.style.left = `${x}px`;
+          el.style.top  = `${y}px`;
+          desktop.appendChild(el);
+
+          const icon = {
+            el, x, y,
+            w: ICON_W, h: ICON_H,
+            moving: false,
+            dragging: false,
+            token: 0,
+            cooldownUntil: 0
+          };
+          icons.push(icon);
+
+          el.addEventListener('pointerdown', event => {
+            if (event.button !== undefined && event.button !== 0) return;
+            event.preventDefault();
+            try { el.setPointerCapture(event.pointerId); } catch (_) {}
+            startDrag(event.clientX, event.clientY, icon);
+          });
+
+          el.addEventListener('pointermove', event => {
+            if (!icon.dragging) return;
+            event.preventDefault();
+            moveDrag(event.clientX, event.clientY);
+          });
+
+          el.addEventListener('pointerup', endDrag);
+          el.addEventListener('pointercancel', endDrag);
+          el.addEventListener('lostpointercapture', endDrag);
+        });
+      }
+
+      function startDrag(clientX, clientY, icon) {
+        const rect = icon.el.getBoundingClientRect();
+        icon.token++;
+        icon.moving = false;
+        icon.dragging = true;
+        icon.x = rect.left;
+        icon.y = rect.top;
+        icon.el.style.left = `${icon.x}px`;
+        icon.el.style.top  = `${icon.y}px`;
+        icon.el.classList.remove('bump');
+        icon.el.classList.add('dragging');
+
+        dragOffsetX = clientX - icon.x;
+        dragOffsetY = clientY - icon.y;
+        draggingIcon = icon;
+      }
+
+      function moveDrag(clientX, clientY) {
+        const icon = draggingIcon;
+        if (!icon) return;
+        const b = iconBounds();
+        icon.x = clamp(clientX - dragOffsetX, b.left, b.right);
+        icon.y = clamp(clientY - dragOffsetY, b.top, b.bottom);
+        icon.el.style.left = `${icon.x}px`;
+        icon.el.style.top  = `${icon.y}px`;
+      }
+
+      function endDrag() {
+        if (!draggingIcon) return;
+        draggingIcon.dragging = false;
+        draggingIcon.el.classList.remove('dragging');
+        draggingIcon = null;
+      }
+
+      function pushIcon(icon, fromX, fromY) {
+        const b = iconBounds();
+        let dx = icon.x - fromX;
+        let dy = icon.y - fromY;
+        let len = Math.hypot(dx, dy);
+        if (len < 1) { dx = rand(-1, 1); dy = rand(-1, 1); len = Math.hypot(dx, dy) || 1; }
+        const nx = dx / len, ny = dy / len;
+
+        let targetX = clamp(icon.x + nx * rand(90, 190) + rand(-45, 45), b.left, b.right);
+        let targetY = clamp(icon.y + ny * rand(90, 190) + rand(-45, 45), b.top, b.bottom);
+
+        if (Math.hypot(targetX - icon.x, targetY - icon.y) < 24) {
+          targetX = clamp(icon.x + rand(-160, 160), b.left, b.right);
+          targetY = clamp(icon.y + rand(-160, 160), b.top, b.bottom);
+        }
+
+        icon.x = targetX;
+        icon.y = targetY;
+        icon.moving = true;
+        icon.el.style.left = `${targetX}px`;
+        icon.el.style.top  = `${targetY}px`;
+        icon.el.classList.remove('bump');
+        void icon.el.offsetWidth;
+        icon.el.classList.add('bump');
+
+        const token = ++icon.token;
+        setTimeout(() => {
+          if (icon.token !== token) return;
+          icon.moving = false;
+        }, 680);
+      }
+
+      /* ---------------- 猫 ---------------- */
+      function resetCat() {
+        const b = bounds();
+        cat.x = rand(b.left, b.right);
+        cat.y = rand(b.top, b.bottom);
+        const angle = rand(0, Math.PI * 2);
+        cat.vx = Math.cos(angle);
+        cat.vy = Math.sin(angle);
+        cat.facing = cat.vx < 0 ? -1 : 1;
+        cat.moving = true;
+        nextTurn = performance.now() + rand(1600, 3600);
+        renderCat();
+      }
+
+      function renderCat() {
+        catEl.style.transform =
+          `translate3d(${cat.x}px, ${cat.y}px, 0) scaleX(${cat.facing})`;
+        catEl.classList.toggle('walking', running && cat.moving);
+      }
+
+      function chooseDirection() {
+        const angle = rand(-0.75, 0.75);
+        const base = Math.atan2(cat.vy, cat.vx);
+        const next = base + angle;
+        cat.vx = Math.cos(next);
+        cat.vy = Math.sin(next);
+        cat.facing = cat.vx < 0 ? -1 : 1;
+      }
+
+      /* 追逐模式：返回 true 表示本帧已由追逐逻辑接管 */
+      function tryChase(dt, now) {
+        if (draggingIcon) return false;                    // 拖图标时不追，避免打架
+        if (!pointer.active) return false;
+        if (now - pointer.lastSeen > POINTER_TIMEOUT) {    // 指针静止太久 → 放弃
+          pointer.active = false;
+          return false;
+        }
+
+        const cx = cat.x + CAT_W / 2;
+        const cy = cat.y + CAT_H / 2;
+        const dx = pointer.x - cx;
+        const dy = pointer.y - cy;
+        const dist = Math.hypot(dx, dy);
+
+        // 朝向手指
+        if (Math.abs(dx) > 6) cat.facing = dx < 0 ? -1 : 1;
+
+        if (dist <= ARRIVE_DIST) {
+          // 追到了：停下盯住
+          cat.vx = 0;
+          cat.vy = 0;
+          cat.moving = false;
+          return true;
+        }
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const step = CHASE_SPEED * dt * 60;
+        const b = bounds();
+        cat.x = clamp(cat.x + nx * step, b.left, b.right);
+        cat.y = clamp(cat.y + ny * step, b.top, b.bottom);
+        cat.vx = nx;
+        cat.vy = ny;
+        cat.moving = true;
+        return true;
+      }
+
+      function update(dt, now) {
+        cat.moving = false;
+
+        const chasing = tryChase(dt, now);
+
+        if (!chasing) {
+          /* 随机漫游 */
+          if (now > nextTurn) {
+            chooseDirection();
+            nextTurn = now + rand(1500, 3500);
+          }
+
+          const b = bounds();
+          const speed = cat.speed * dt * 60;
+          cat.x += cat.vx * speed;
+          cat.y += cat.vy * speed;
+
+          if (cat.x <= b.left)       { cat.x = b.left;  cat.vx =  Math.abs(cat.vx); }
+          else if (cat.x >= b.right) { cat.x = b.right; cat.vx = -Math.abs(cat.vx); }
+
+          if (cat.y <= b.top)         { cat.y = b.top;    cat.vy =  Math.abs(cat.vy); }
+          else if (cat.y >= b.bottom) { cat.y = b.bottom; cat.vy = -Math.abs(cat.vy); }
+
+          cat.facing = cat.vx < 0 ? -1 : 1;
+          cat.moving = true;
+        }
+
+        /* 撞到图标就推走 */
+        const catBox = { x: cat.x, y: cat.y, w: CAT_W, h: CAT_H };
+
+        for (const icon of icons) {
+          if (icon.moving || icon.dragging) continue;
+          if (now < icon.cooldownUntil) continue;
+          const iconBox = { x: icon.x, y: icon.y, w: icon.w, h: icon.h };
+          if (!overlaps(catBox, iconBox, 4)) continue;
+          if (now - lastBump < 300) continue;
+
+          pushIcon(icon, cat.x + CAT_W / 2, cat.y + CAT_H / 2);
+          icon.cooldownUntil = now + 900;
+          lastBump = now;
+          chooseDirection();
+          nextTurn = now + rand(1200, 2600);
+          break;
+        }
+
+        renderCat();
+      }
+
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000 || 0, 0.05);
+        lastTime = now;
+        if (running) update(dt, now);
+        requestAnimationFrame(loop);
+      }
+
+      function resetAll() {
+        createIcons();
+        resetCat();
+        pointer.active = false;
+        running = true;
+        pauseBtn.textContent = '暂停';
+      }
+
+      pauseBtn.addEventListener('click', () => {
+        running = !running;
+        pauseBtn.textContent = running ? '暂停' : '继续';
+        renderCat();
+      });
+
+      resetBtn.addEventListener('click', resetAll);
+
+      window.addEventListener('resize', () => {
+        const b = iconBounds();
+        icons.forEach(icon => {
+          if (icon.dragging) return;
+          icon.x = clamp(icon.x, b.left, b.right);
+          icon.y = clamp(icon.y, b.top, b.bottom);
+          icon.el.style.left = `${icon.x}px`;
+          icon.el.style.top  = `${icon.y}px`;
+        });
+
+        const cb = bounds();
+        cat.x = clamp(cat.x, cb.left, cb.right);
+        cat.y = clamp(cat.y, cb.top, cb.bottom);
+        renderCat();
+      });
+
+      document.addEventListener('gesturestart', e => e.preventDefault());
+      document.addEventListener('dblclick', e => e.preventDefault());
+
+      createIcons();
+      resetCat();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
